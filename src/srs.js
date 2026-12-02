@@ -1,0 +1,78 @@
+// Leitner-style spaced repetition. Pure functions, no React.
+const DAY = 864e5;
+export const INTERVALS = [0, 1, 3, 7, 14, 30, 90]; // days to wait, per box
+export const KNOWN_BOX = 3; // survived a 7-day gap → counts as learned
+const ARTICLE = /^(der|die|das)\s+/i;
+
+export function parseWords(raw) {
+  const seen = new Set();
+  const out = [];
+  for (const w of raw) {
+    if (!w.German || !w.Arabic || seen.has(w.German)) continue; // data has 60 empty rows + dupes
+    seen.add(w.German);
+    const m = w.German.match(ARTICLE);
+    const [main, plural] = m ? w.German.split(";").map((s) => s.trim()) : [w.German];
+    out.push({
+      id: w.German,
+      article: m ? m[1].toLowerCase() : null,
+      lemma: m ? main.slice(m[0].length) : main,
+      plural: plural || null,
+      // strip German plural endings that leaked into the Arabic ("حافلة -se", "شرطي -en. -en")
+      arabic: w.Arabic.split(/[؛;]/)[0].replace(/(\s*-[a-zäöüß]*\.?)+\s*$/i, "").trim(),
+      // drop quiz hints like ('a_') or (not 'getrennt')
+      english: (w.English || "").replace(/\s*\([^)]*('|\.\.\.)[^)]*\)?/g, "").trim(),
+    });
+  }
+  return out;
+}
+
+export function grade(card, correct, now = Date.now()) {
+  const c = card || { box: 0, lapses: 0 };
+  const box = correct ? Math.min(c.box + 1, INTERVALS.length - 1) : 0;
+  return { box, lapses: c.lapses + (correct ? 0 : 1), due: now + INTERVALS[box] * DAY };
+}
+
+export const markKnown = (now = Date.now()) => ({ box: 5, lapses: 0, due: now + INTERVALS[5] * DAY });
+
+// ponytail: fixed session size; make these settings if 10/day feels wrong
+export function buildQueue(words, cards, now = Date.now(), maxDue = 60, newCount = 10) {
+  const due = words
+    .filter((w) => cards[w.id] && cards[w.id].due <= now)
+    .sort((a, b) => cards[a.id].due - cards[b.id].due)
+    .slice(0, maxDue);
+  const fresh = words.filter((w) => !cards[w.id]).slice(0, newCount);
+  return [...due, ...fresh].map((w) => w.id);
+}
+
+export function pickOptions(word, words, n = 4, rand = Math.random) {
+  // distractors of the same kind (noun vs not) so the answer isn't guessable by shape
+  const pool = words.filter((w) => !!w.article === !!word.article && w.arabic !== word.arabic);
+  const opts = new Set([word.arabic]);
+  for (let i = 0; opts.size < n && i < 200; i++) opts.add(pool[Math.floor(rand() * pool.length)].arabic);
+  return [...opts].sort(() => rand() - 0.5);
+}
+
+export function summarize(words, cards, now = Date.now()) {
+  let due = 0, learning = 0, known = 0;
+  for (const w of words) {
+    const c = cards[w.id];
+    if (!c) continue;
+    if (c.due <= now) due++;
+    if (c.box >= KNOWN_BOX) known++;
+    else learning++;
+  }
+  return { due, learning, known, fresh: words.length - learning - known, total: words.length };
+}
+
+export function bumpDay(stats, now = new Date()) {
+  const today = now.toDateString();
+  if (stats && stats.day === today) return { ...stats, count: stats.count + 1 };
+  const yesterday = new Date(now - DAY).toDateString();
+  return { day: today, count: 1, streak: stats && stats.day === yesterday ? stats.streak + 1 : 1 };
+}
+
+export function currentStreak(stats, now = new Date()) {
+  if (!stats) return 0;
+  const alive = stats.day === now.toDateString() || stats.day === new Date(now - DAY).toDateString();
+  return alive ? stats.streak : 0;
+}
