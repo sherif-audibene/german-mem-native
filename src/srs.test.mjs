@@ -1,7 +1,7 @@
 // Run: node src/srs.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { weakWords, parseWords, grade, buildQueue, pickOptions, summarize, bumpDay, currentStreak, markKnown } from "./srs.js";
+import { listWords, weakWords, parseWords, grade, buildQueue, pickOptions, summarize, bumpDay, currentStreak, markKnown } from "./srs.js";
 
 const raw = JSON.parse(readFileSync(new URL("../assets/words.json", import.meta.url)));
 const words = parseWords(raw);
@@ -15,11 +15,11 @@ assert.ok(latin.length < 10, latin.join(" | "));
 
 const now = 1e12, DAY = 864e5;
 let c = grade(undefined, true, now);
-assert.deepEqual(c, { box: 1, lapses: 0, due: now + DAY });
+assert.deepEqual(c, { box: 1, lapses: 0, due: now + DAY, last: now });
 c = grade(grade(c, true, now), true, now);
 assert.equal(c.box, 3);
 c = grade(c, false, now);
-assert.deepEqual(c, { box: 0, lapses: 1, due: now });
+assert.deepEqual(c, { box: 0, lapses: 1, due: now, last: now });
 
 const cards = { [words[5].id]: { box: 1, lapses: 0, due: now - 1 }, [words[6].id]: { box: 2, lapses: 0, due: now + DAY } };
 const q = buildQueue(words, cards, now);
@@ -48,6 +48,20 @@ assert.equal(opts.length, 4);
 assert.equal(new Set(opts).size, 4);
 assert.ok(opts.includes(flug.arabic));
 
+const lc = {
+  [words[0].id]: { box: 0, lapses: 1, due: now - 5, last: now - 10 },
+  [words[1].id]: { box: 4, lapses: 0, due: now + 9 * DAY, last: now - 2 * DAY },
+  [words[2].id]: { box: 1, lapses: 0, due: now + DAY, last: now - 1 },
+};
+const ids = (which) => listWords(words, lc, which, now).map((x) => x.word.id);
+assert.deepEqual(ids("due"), [words[0].id]);
+assert.deepEqual(ids("learning"), [words[0].id, words[2].id]);
+assert.deepEqual(ids("known"), [words[1].id]);
+assert.deepEqual(ids("today"), [words[2].id, words[0].id]); // most recent first
+assert.equal(ids("fresh").length, words.length - 3);
+assert.deepEqual(ids("weak"), [words[0].id]); // missed and not yet learned
+const hardIds = listWords(words, lc, "hard", now, { [words[7].id]: 1, [words[1].id]: 2 }).map((x) => x.word.id);
+assert.deepEqual(hardIds, [words[1].id, words[7].id]); // newest mark first, kept even when learned (box 4)
 const s = summarize(words, { ...cards, x: markKnown(now) }, now);
 assert.equal(s.due, 1);
 

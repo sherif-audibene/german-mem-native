@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, Pressable, StyleSheet, Switch } from "react-native";
 import { C, DIN, signFrame, signInner, sz } from "./theme";
 
-export default function Home({ summary, streak, todayCount, queueSize, weak, random, onRandom, onStart, onPractice }) {
+export default function Home({ summary, streak, todayCount, queueSize, weakCount, hardCount, random, onRandom, onStart, onList }) {
   const newToday = Math.max(0, queueSize - summary.due);
   const label =
     queueSize === 0
@@ -15,19 +15,26 @@ export default function Home({ summary, streak, todayCount, queueSize, weak, ran
     <View style={s.page}>
       <Text style={s.brand}>GermanMem</Text>
 
-      <View style={signFrame}>
+      <Pressable
+        style={({ pressed }) => [signFrame, pressed && { opacity: 0.85 }]}
+        onPress={() => onList("known")}
+        accessibilityRole="button"
+        accessibilityLabel={`${summary.known} words learned, show list`}
+      >
         <View style={signInner}>
           <Text style={s.signSmall}>Wörter gelernt</Text>
           <Text style={s.signBig}>{summary.known}</Text>
           <Text style={s.signSmall}>von {summary.total}</Text>
         </View>
-      </View>
+      </Pressable>
 
       <View style={s.rows}>
-        <Row label="Due for review" value={summary.due} />
-        <Row label="Still learning" value={summary.learning} />
-        <Row label="Not seen yet" value={summary.fresh} />
-        <Row label="Answered today" value={todayCount} />
+        <Row label="Due for review" value={summary.due} onPress={() => onList("due")} />
+        <Row label="Still learning" value={summary.learning} onPress={() => onList("learning")} />
+        <Row label="Words you keep missing" value={weakCount} onPress={() => onList("weak")} alert={weakCount > 0} />
+        <Row label="Hard words" value={hardCount} onPress={() => onList("hard")} />
+        <Row label="Not seen yet" value={summary.fresh} onPress={() => onList("fresh")} />
+        <Row label="Answered today" value={todayCount} onPress={() => onList("today")} />
         <Row label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} last />
       </View>
 
@@ -54,48 +61,35 @@ export default function Home({ summary, streak, todayCount, queueSize, weak, ran
           style={{ transform: [{ scale: sz(13) / 10 }] }}
         />
       </View>
-
-      {weak.length > 0 && (
-        <View style={{ gap: sz(12) }}>
-          <Text style={s.heading}>Words you keep missing</Text>
-          <View style={s.rows}>
-            {weak.map((w, i) => (
-              <View key={w.id} style={[s.row, i === weak.length - 1 && { borderBottomWidth: 0 }]}>
-                <Text style={s.weakDe} numberOfLines={1}>
-                  {w.article && <Text style={{ color: C[w.article] }}>{w.article} </Text>}
-                  {w.lemma}
-                </Text>
-                <Text style={s.weakAr} numberOfLines={1}>{w.arabic}</Text>
-                <Text style={s.weakCount}>×{w.lapses}</Text>
-              </View>
-            ))}
-          </View>
-          <Pressable style={({ pressed }) => [s.secondary, pressed && { opacity: 0.8 }]} onPress={onPractice}>
-            <Text style={s.secondaryText}>Practice these {weak.length}</Text>
-          </Pressable>
-        </View>
-      )}
     </View>
   );
 }
 
-const Row = ({ label, value, last }) => (
-  <View style={[s.row, last && { borderBottomWidth: 0 }]}>
+const Row = ({ label, value, last, onPress, alert }) => (
+  <Pressable
+    onPress={onPress}
+    disabled={!onPress}
+    accessibilityRole={onPress ? "button" : undefined}
+    style={({ pressed }) => [s.row, last && { borderBottomWidth: 0 }, pressed && { opacity: 0.6 }]}
+  >
     <Text style={s.rowLabel}>{label}</Text>
-    <Text style={s.rowValue}>{value}</Text>
-  </View>
+    <Text style={[s.rowValue, alert && { color: C.wrong }]}>
+      {value}
+      {onPress ? <Text style={s.chevron}>  ›</Text> : null}
+    </Text>
+  </Pressable>
 );
 
 const s = StyleSheet.create({
   page: { flex: 1, width: "100%", maxWidth: sz(460), alignSelf: "center", padding: sz(20), paddingTop: sz(48), paddingBottom: sz(48), gap: sz(20) },
   brand: { fontFamily: DIN, fontSize: sz(22), fontWeight: "700", color: C.ink },
   signSmall: { fontFamily: DIN, fontSize: sz(20), color: C.ink },
-  signBig: { fontFamily: DIN, fontSize: sz(88), fontWeight: "700", color: C.ink, lineHeight: sz(96) },
+  signBig: { fontFamily: DIN, fontSize: sz(72), fontWeight: "700", color: C.ink, lineHeight: sz(80) },
   rows: { backgroundColor: C.card, borderRadius: sz(12), paddingHorizontal: sz(16) },
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: sz(12),
+    paddingVertical: sz(10),
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: C.line,
   },
@@ -104,11 +98,6 @@ const s = StyleSheet.create({
   cta: { backgroundColor: C.ink, borderRadius: sz(12), paddingVertical: sz(18), alignItems: "center" },
   ctaOff: { backgroundColor: C.muted },
   ctaText: { fontFamily: DIN, color: "#fff", fontSize: sz(20), fontWeight: "700" },
-  heading: { fontFamily: DIN, fontSize: sz(20), fontWeight: "700", color: C.ink, marginTop: sz(8) },
-  weakDe: { flex: 1, fontFamily: DIN, fontSize: sz(18), color: C.ink },
-  weakAr: { flex: 1, fontSize: sz(18), color: C.ink, textAlign: "right", writingDirection: "rtl" },
-  weakCount: { fontFamily: DIN, fontSize: sz(16), color: C.wrong, width: sz(40), textAlign: "right" },
-  secondary: { borderWidth: 2, borderColor: C.ink, borderRadius: sz(12), paddingVertical: sz(16), alignItems: "center" },
-  secondaryText: { fontFamily: DIN, color: C.ink, fontSize: sz(20), fontWeight: "700" },
+  chevron: { color: C.muted, fontWeight: "400" },
   hint: { fontSize: sz(13), color: C.muted, lineHeight: sz(19), textAlign: "center" },
 });
