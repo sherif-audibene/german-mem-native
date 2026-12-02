@@ -1,7 +1,7 @@
 // Run: node src/srs.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { listWords, weakWords, parseWords, grade, buildQueue, pickOptions, summarize, bumpDay, currentStreak, markKnown } from "./srs.js";
+import { germanOf, listWords, weakWords, parseWords, grade, buildQueue, pickOptions, summarize, bumpDay, currentStreak, markKnown } from "./srs.js";
 
 const raw = JSON.parse(readFileSync(new URL("../assets/words.json", import.meta.url)));
 const words = parseWords(raw);
@@ -40,13 +40,16 @@ assert.equal(kindOf("Das macht nichts!"), "phrase");
 assert.equal(words.find((w) => w.id === 'der wolf; -"e').lemma, "Wolf");
 for (const w of words.filter((x) => x.kind !== "noun").slice(0, 300)) {
   // an Arabic word can belong to several German words of different types; it's fine if any of them matches
-  const ok = pickOptions(w, words).every((a) => words.some((x) => x.arabic === a && x.kind === w.kind));
+  const ok = pickOptions(w, words).every((o) => words.some((x) => x.arabic === o.arabic && x.kind === w.kind));
   assert.ok(ok, w.id);
+  const rev = pickOptions(w, words, 4, Math.random, germanOf); // reverse mode: German buttons
+  assert.equal(new Set(rev.map(germanOf)).size, 4);
+  assert.ok(rev.some((o) => o.id === w.id) && rev.every((o) => o.kind === w.kind), "reverse " + w.id);
 }
 const opts = pickOptions(flug, words);
 assert.equal(opts.length, 4);
-assert.equal(new Set(opts).size, 4);
-assert.ok(opts.includes(flug.arabic));
+assert.equal(new Set(opts.map((o) => o.arabic)).size, 4);
+assert.ok(opts.some((o) => o.arabic === flug.arabic));
 
 const lc = {
   [words[0].id]: { box: 0, lapses: 1, due: now - 5, last: now - 10 },
