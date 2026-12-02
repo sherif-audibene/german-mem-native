@@ -1,0 +1,177 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
+import { pickOptions } from "./srs";
+import { C, DIN, signFrame, signInner } from "./theme";
+
+export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit }) {
+  const [queue, setQueue] = useState(initialQueue);
+  const [picked, setPicked] = useState(null);
+  const [done, setDone] = useState(0);
+  const [firstTry, setFirstTry] = useState(0);
+  const [turn, setTurn] = useState(0); // bumps on every card shown, so options re-roll
+  const missed = useRef(new Set());
+  const timer = useRef(null);
+
+  const word = queue.length ? byId[queue[0]] : null;
+  // re-roll options each time a card is shown, including when a missed word comes back
+  const options = useMemo(() => (word ? pickOptions(word, words) : []), [turn]);
+  const total = initialQueue.length;
+
+  const next = () => {
+    clearTimeout(timer.current);
+    const [head, ...rest] = queue;
+    if (picked !== word.arabic) rest.splice(Math.min(3, rest.length), 0, head); // missed → retry soon
+    else setDone((d) => d + 1);
+    setQueue(rest);
+    setPicked(null);
+    setTurn((n) => n + 1);
+  };
+
+  const answer = (opt) => {
+    if (picked || !word) return;
+    const correct = opt === word.arabic;
+    setPicked(opt);
+    if (!missed.current.has(word.id) && correct) setFirstTry((n) => n + 1);
+    if (!correct) missed.current.add(word.id);
+    onGrade(word.id, correct);
+  };
+
+  const skipKnown = () => {
+    onKnown(word.id);
+    setDone((d) => d + 1);
+    setFirstTry((n) => n + 1);
+    setQueue(queue.slice(1));
+    setTurn((n) => n + 1);
+  };
+
+  // correct answers advance on their own; wrong ones wait so you can read the right answer
+  useEffect(() => {
+    if (picked && word && picked === word.arabic) timer.current = setTimeout(next, 900);
+    return () => clearTimeout(timer.current);
+  }, [picked]);
+
+  // keyboard on web: 1–4 to answer, Enter/Space for next
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const onKey = (e) => {
+      const n = Number(e.key);
+      if (!picked && n >= 1 && n <= options.length) answer(options[n - 1]);
+      else if (picked && (e.key === "Enter" || e.key === " ")) next();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!word) {
+    return (
+      <View style={s.page}>
+        <View style={signFrame}>
+          <View style={signInner}>
+            <Text style={s.lemma}>Fertig!</Text>
+            <Text style={s.sub}>
+              {firstTry} of {total} right on the first try
+            </Text>
+          </View>
+        </View>
+        <Pressable style={s.cta} onPress={onExit}>
+          <Text style={s.ctaText}>Back to overview</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const len = word.lemma.length;
+  const size = len > 22 ? 28 : len > 14 ? 36 : len > 9 ? 46 : 58;
+  const isWrong = picked && picked !== word.arabic;
+
+  return (
+    <View style={s.page}>
+      <View style={s.top}>
+        <Pressable onPress={onExit} hitSlop={12} accessibilityLabel="End session">
+          <Text style={s.close}>✕</Text>
+        </Pressable>
+        <View style={s.track}>
+          <View style={[s.fill, { width: `${(done / total) * 100}%` }]} />
+        </View>
+        <Text style={s.count}>
+          {done}/{total}
+        </Text>
+      </View>
+
+      <View style={signFrame}>
+        <View style={signInner}>
+          {word.article && <Text style={[s.article, { color: C[word.article] }]}>{word.article}</Text>}
+          <Text style={[s.lemma, { fontSize: size, lineHeight: size * 1.1 }]}>{word.lemma}</Text>
+          {word.plural && <Text style={s.sub}>{word.plural === "-" ? "Plural same as singular" : `Plural ${word.plural}`}</Text>}
+        </View>
+      </View>
+
+      <Text style={[s.english, !picked && { opacity: 0 }]}>{word.english || " "}</Text>
+
+      <View style={s.options}>
+        {options.map((opt, i) => {
+          const isAnswer = picked && opt === word.arabic;
+          const isPickedWrong = picked === opt && !isAnswer;
+          return (
+            <Pressable
+              key={opt}
+              onPress={() => answer(opt)}
+              style={({ pressed }) => [
+                s.option,
+                pressed && !picked && { borderColor: C.ink },
+                isAnswer && { backgroundColor: C.right, borderColor: C.right },
+                isPickedWrong && { backgroundColor: C.wrong, borderColor: C.wrong },
+                picked && !isAnswer && !isPickedWrong && { opacity: 0.45 },
+              ]}
+            >
+              <Text style={[s.key, (isAnswer || isPickedWrong) && { color: "#fff" }]}>{i + 1}</Text>
+              <Text style={[s.optionText, (isAnswer || isPickedWrong) && { color: "#fff" }]}>{opt}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {isWrong ? (
+        <Pressable style={s.cta} onPress={next}>
+          <Text style={s.ctaText}>Next</Text>
+        </Pressable>
+      ) : (
+        !picked && (
+          <Pressable onPress={skipKnown} style={s.skip}>
+            <Text style={s.skipText}>I already know this word</Text>
+          </Pressable>
+        )
+      )}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1, width: "100%", maxWidth: 460, alignSelf: "center", padding: 20, paddingTop: 32, gap: 16 },
+  top: { flexDirection: "row", alignItems: "center", gap: 14 },
+  close: { fontSize: 20, color: C.muted },
+  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.line, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: C.ink },
+  count: { fontFamily: DIN, fontSize: 16, color: C.muted, minWidth: 44, textAlign: "right" },
+  article: { fontFamily: DIN, fontSize: 22, fontWeight: "700", marginBottom: 2 },
+  lemma: { fontFamily: DIN, fontSize: 58, fontWeight: "700", color: C.ink, textAlign: "center" },
+  sub: { fontFamily: DIN, fontSize: 18, color: C.ink, marginTop: 6 },
+  english: { fontSize: 16, color: C.muted, textAlign: "center", minHeight: 22 },
+  options: { gap: 10 },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.card,
+    borderWidth: 2,
+    borderColor: C.line,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  key: { fontFamily: DIN, fontSize: 14, color: C.muted, width: 20 },
+  optionText: { flex: 1, fontSize: 22, color: C.ink, textAlign: "right", writingDirection: "rtl" },
+  cta: { backgroundColor: C.ink, borderRadius: 12, paddingVertical: 16, alignItems: "center" },
+  ctaText: { fontFamily: DIN, color: "#fff", fontSize: 20, fontWeight: "700" },
+  skip: { alignItems: "center", paddingVertical: 10 },
+  skipText: { fontSize: 15, color: C.muted, textDecorationLine: "underline" },
+});
