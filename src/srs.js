@@ -44,10 +44,10 @@ export function parseWords(raw) {
 export function grade(card, correct, now = Date.now()) {
   const c = card || { box: 0, lapses: 0 };
   const box = correct ? Math.min(c.box + 1, INTERVALS.length - 1) : 0;
-  return { box, lapses: c.lapses + (correct ? 0 : 1), due: now + INTERVALS[box] * DAY };
+  return { box, lapses: c.lapses + (correct ? 0 : 1), due: now + INTERVALS[box] * DAY, last: now };
 }
 
-export const markKnown = (now = Date.now()) => ({ box: 5, lapses: 0, due: now + INTERVALS[5] * DAY });
+export const markKnown = (now = Date.now()) => ({ box: 5, lapses: 0, due: now + INTERVALS[5] * DAY, last: now });
 
 const shuffle = (a, rand) => {
   for (let i = a.length - 1; i > 0; i--) {
@@ -81,11 +81,31 @@ export function pickOptions(word, words, n = 4, rand = Math.random) {
 }
 
 // words you've missed and haven't yet held through a 7-day gap, most-missed first
-export function weakWords(words, cards, limit = 20) {
+export function weakWords(words, cards, limit = Infinity) {
   return words
     .filter((w) => cards[w.id] && cards[w.id].lapses > 0 && cards[w.id].box < KNOWN_BOX)
     .sort((a, b) => cards[b.id].lapses - cards[a.id].lapses || cards[a.id].due - cards[b.id].due)
     .slice(0, limit);
+}
+
+// the words behind each count on the home screen, as [{ word, card }]
+export function listWords(words, cards, which, now = Date.now(), hard = {}) {
+  // hard: words you marked yourself, newest first; they stay until you unmark them
+  if (which === "hard") return words.filter((w) => hard[w.id]).sort((a, b) => hard[b.id] - hard[a.id]).map((word) => ({ word, card: cards[word.id] }));
+  if (which === "fresh") return words.filter((w) => !cards[w.id]).map((word) => ({ word }));
+  if (which === "weak") return weakWords(words, cards).map((word) => ({ word, card: cards[word.id] }));
+  const today = new Date(now).toDateString();
+  const keep = {
+    due: (c) => c.due <= now,
+    learning: (c) => c.box < KNOWN_BOX,
+    known: (c) => c.box >= KNOWN_BOX,
+    today: (c) => c.last && new Date(c.last).toDateString() === today,
+  }[which];
+  const byLast = which === "today";
+  return words
+    .filter((w) => cards[w.id] && keep(cards[w.id]))
+    .map((word) => ({ word, card: cards[word.id] }))
+    .sort((a, b) => (byLast ? b.card.last - a.card.last : a.card.due - b.card.due));
 }
 
 export function summarize(words, cards, now = Date.now()) {
