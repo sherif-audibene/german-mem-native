@@ -59,7 +59,8 @@ export default function App() {
       else h[id] = Date.now();
       return { ...p, hard: h };
     });
-  const setRandom = (v) => setProgress((p) => ({ ...p, settings: { ...p.settings, random: v } }));
+  const reverse = !!(progress && progress.settings && progress.settings.reverse);
+  const setSetting = (key) => (v) => setProgress((p) => ({ ...p, settings: { ...p.settings, [key]: v } }));
 
   const now = Date.now();
   const summary = useMemo(() => progress && summarize(words, progress.cards, now), [progress, session]);
@@ -116,6 +117,7 @@ export default function App() {
             onExit={() => setSession(null)}
             hard={hard}
             onToggleHard={toggleHard}
+            reverse={reverse}
           />
         ) : (
           <Home
@@ -126,7 +128,9 @@ export default function App() {
             weakCount={weak.length}
             hardCount={Object.keys(hard).length}
             random={random}
-            onRandom={setRandom}
+            onRandom={setSetting("random")}
+            reverse={reverse}
+            onReverse={setSetting("reverse")}
             onStart={() => setSession({ queue: nextQueue })}
             onList={setList}
           />

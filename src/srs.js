@@ -69,15 +69,23 @@ export function buildQueue(words, cards, now = Date.now(), { random = false, ran
   return shuffle([...due, ...shuffle(unseen, rand).slice(0, newCount)], rand).map((w) => w.id);
 }
 
-export function pickOptions(word, words, n = 4, rand = Math.random) {
-  // wrong answers of the same type, and the same Arabic shape when there are enough; fall back to type only
-  const sameKind = words.filter((w) => w.kind === word.kind && w.arabic !== word.arabic);
-  const sameShape = sameKind.filter((w) => arShape(w.arabic) === arShape(word.arabic));
-  const opts = new Set([word.arabic]);
+export const germanOf = (w) => (w.article ? `${w.article} ${w.lemma}` : w.lemma);
+export const arabicOf = (w) => w.arabic;
+
+// returns 4 words (the answer + 3 wrong ones), unique by what's shown on the button (`label`).
+// Wrong answers are the same type, and the same Arabic shape when there are enough; fall back to type only.
+export function pickOptions(word, words, n = 4, rand = Math.random, label = arabicOf) {
+  const ans = label(word);
+  const sameKind = words.filter((w) => w.kind === word.kind && label(w) !== ans);
+  const sameShape = sameKind.filter((w) => arShape(label(w)) === arShape(ans)); // no-op for German labels
+  const opts = new Map([[ans, word]]);
   for (const pool of [sameShape, sameKind, words]) {
-    for (let i = 0; opts.size < n && pool.length && i < 200; i++) opts.add(pool[Math.floor(rand() * pool.length)].arabic);
+    for (let i = 0; opts.size < n && pool.length && i < 200; i++) {
+      const w = pool[Math.floor(rand() * pool.length)];
+      if (!opts.has(label(w))) opts.set(label(w), w);
+    }
   }
-  return shuffle([...opts], rand);
+  return shuffle([...opts.values()], rand);
 }
 
 // words you've missed and haven't yet held through a 7-day gap, most-missed first

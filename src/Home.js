@@ -2,7 +2,7 @@ import React from "react";
 import { View, Text, Pressable, StyleSheet, Switch } from "react-native";
 import { C, DIN, signFrame, signInner, sz } from "./theme";
 
-export default function Home({ summary, streak, todayCount, queueSize, weakCount, hardCount, random, onRandom, onStart, onList }) {
+export default function Home({ summary, streak, todayCount, queueSize, weakCount, hardCount, random, onRandom, reverse, onReverse, onStart, onList }) {
   const newToday = Math.max(0, queueSize - summary.due);
   const label =
     queueSize === 0
@@ -50,20 +50,27 @@ export default function Home({ summary, streak, todayCount, queueSize, weakCount
         same session.
       </Text>
 
-      <View style={[s.rows, s.row, { borderBottomWidth: 0, alignItems: "center" }]}>
-        <Text style={s.rowLabel}>Random order</Text>
-        <Switch
-          value={random}
-          onValueChange={onRandom}
-          trackColor={{ false: C.line, true: C.ink }}
-          thumbColor={random ? C.sign : "#fff"}
-          accessibilityLabel="Random order"
-          style={{ transform: [{ scale: sz(13) / 10 }] }}
-        />
+      <View style={s.rows}>
+        <Toggle label="Random order" value={random} onChange={onRandom} />
+        <Toggle label="Show Arabic, pick German" value={reverse} onChange={onReverse} last />
       </View>
     </View>
   );
 }
+
+const Toggle = ({ label, value, onChange, last }) => (
+  <View style={[s.row, { alignItems: "center" }, last && { borderBottomWidth: 0 }]}>
+    <Text style={s.rowLabel}>{label}</Text>
+    <Switch
+      value={value}
+      onValueChange={onChange}
+      trackColor={{ false: C.line, true: C.ink }}
+      thumbColor={value ? C.sign : "#fff"}
+      accessibilityLabel={label}
+      style={{ transform: [{ scale: sz(13) / 10 }] }}
+    />
+  </View>
+);
 
 const Row = ({ label, value, last, onPress, alert }) => (
   <Pressable

@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
-import { pickOptions } from "./srs";
+import { pickOptions, germanOf, arabicOf } from "./srs";
 import { C, DIN, signFrame, signInner, sz } from "./theme";
 
-export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit, hard, onToggleHard }) {
+export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit, hard, onToggleHard, reverse }) {
+  // reverse: show the Arabic, pick the German
+  const label = reverse ? germanOf : arabicOf;
   const [queue, setQueue] = useState(initialQueue);
   const [picked, setPicked] = useState(null);
   const [done, setDone] = useState(0);
@@ -14,13 +16,14 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 
   const word = queue.length ? byId[queue[0]] : null;
   // re-roll options each time a card is shown, including when a missed word comes back
-  const options = useMemo(() => (word ? pickOptions(word, words) : []), [turn]);
+  const options = useMemo(() => (word ? pickOptions(word, words, 4, Math.random, label) : []), [turn]);
+  const ans = word ? label(word) : null;
   const total = initialQueue.length;
 
   const next = () => {
     clearTimeout(timer.current);
     const [head, ...rest] = queue;
-    if (picked !== word.arabic) rest.splice(Math.min(3, rest.length), 0, head); // missed → retry soon
+    if (picked !== ans) rest.splice(Math.min(3, rest.length), 0, head); // missed → retry soon
     else setDone((d) => d + 1);
     setQueue(rest);
     setPicked(null);
@@ -29,7 +32,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 
   const answer = (opt) => {
     if (picked || !word) return;
-    const correct = opt === word.arabic;
+    const correct = opt === ans;
     setPicked(opt);
     if (!missed.current.has(word.id) && correct) setFirstTry((n) => n + 1);
     if (!correct) missed.current.add(word.id);
@@ -46,7 +49,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 
   // correct answers advance on their own; wrong ones wait so you can read the right answer
   useEffect(() => {
-    if (picked && word && picked === word.arabic) timer.current = setTimeout(next, 900);
+    if (picked && word && picked === ans) timer.current = setTimeout(next, 900);
     return () => clearTimeout(timer.current);
   }, [picked]);
 
@@ -56,7 +59,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
     const onKey = (e) => {
       const n = Number(e.key);
       if (e.key === "h" && word) onToggleHard(word.id);
-      else if (!picked && n >= 1 && n <= options.length) answer(options[n - 1]);
+      else if (!picked && n >= 1 && n <= options.length) answer(label(options[n - 1]));
       else if (picked && (e.key === "Enter" || e.key === " ")) next();
     };
     window.addEventListener("keydown", onKey);
@@ -83,7 +86,9 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 
   const len = word.lemma.length;
   const size = sz(len > 22 ? 28 : len > 14 ? 36 : len > 9 ? 46 : 58);
-  const isWrong = picked && picked !== word.arabic;
+  const arLen = word.arabic.length;
+  const arSize = sz(arLen > 24 ? 28 : arLen > 14 ? 36 : 48);
+  const isWrong = picked && picked !== ans;
   const isHard = !!hard[word.id];
 
   return (
@@ -111,18 +116,26 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 
       <View style={signFrame}>
         <View style={signInner}>
-          {word.article && <Text style={[s.article, { color: C[word.article] }]}>{word.article}</Text>}
-          <Text style={[s.lemma, { fontSize: size, lineHeight: size * 1.1 }]}>{word.lemma}</Text>
-          {word.plural && <Text style={s.sub}>{word.plural === "-" ? "Plural same as singular" : `Plural ${word.plural}`}</Text>}
+          {reverse ? (
+            <Text style={[s.arPrompt, { fontSize: arSize, lineHeight: arSize * 1.4 }]}>{word.arabic}</Text>
+          ) : (
+            <>
+              {word.article && <Text style={[s.article, { color: C[word.article] }]}>{word.article}</Text>}
+              <Text style={[s.lemma, { fontSize: size, lineHeight: size * 1.1 }]}>{word.lemma}</Text>
+              {word.plural && <Text style={s.sub}>{word.plural === "-" ? "Plural same as singular" : `Plural ${word.plural}`}</Text>}
+            </>
+          )}
         </View>
       </View>
 
       <Text style={[s.english, !picked && { opacity: 0 }]}>{word.english || " "}</Text>
 
       <View style={s.options}>
-        {options.map((opt, i) => {
-          const isAnswer = picked && opt === word.arabic;
+        {options.map((o, i) => {
+          const opt = label(o);
+          const isAnswer = picked && opt === ans;
           const isPickedWrong = picked === opt && !isAnswer;
+          const lit = isAnswer || isPickedWrong;
           return (
             <Pressable
               key={opt}
@@ -136,7 +149,14 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
               ]}
             >
               <Text style={[s.key, (isAnswer || isPickedWrong) && { color: "#fff" }]}>{i + 1}</Text>
-              <Text style={[s.optionText, (isAnswer || isPickedWrong) && { color: "#fff" }]}>{opt}</Text>
+              {reverse ? (
+                <Text style={[s.optionDe, lit && { color: "#fff" }]}>
+                  {o.article && <Text style={{ color: lit ? "#fff" : C[o.article] }}>{o.article} </Text>}
+                  {o.lemma}
+                </Text>
+              ) : (
+                <Text style={[s.optionText, lit && { color: "#fff" }]}>{opt}</Text>
+              )}
             </Pressable>
           );
         })}
@@ -183,6 +203,8 @@ const s = StyleSheet.create({
     paddingHorizontal: sz(16),
   },
   key: { fontFamily: DIN, fontSize: sz(14), color: C.muted, width: sz(20) },
+  arPrompt: { fontWeight: "700", color: C.ink, textAlign: "center", writingDirection: "rtl" },
+  optionDe: { flex: 1, fontFamily: DIN, fontSize: sz(22), color: C.ink },
   optionText: { flex: 1, fontSize: sz(22), color: C.ink, textAlign: "right", writingDirection: "rtl" },
   cta: { backgroundColor: C.ink, borderRadius: sz(12), paddingVertical: sz(16), alignItems: "center" },
   ctaText: { fontFamily: DIN, color: "#fff", fontSize: sz(20), fontWeight: "700" },
