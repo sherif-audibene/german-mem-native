@@ -34,14 +34,24 @@ export function grade(card, correct, now = Date.now()) {
 
 export const markKnown = (now = Date.now()) => ({ box: 5, lapses: 0, due: now + INTERVALS[5] * DAY });
 
+const shuffle = (a, rand) => {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
 // ponytail: fixed session size; make these settings if 10/day feels wrong
-export function buildQueue(words, cards, now = Date.now(), maxDue = 60, newCount = 10) {
+export function buildQueue(words, cards, now = Date.now(), { random = false, rand = Math.random } = {}, maxDue = 60, newCount = 10) {
   const due = words
     .filter((w) => cards[w.id] && cards[w.id].due <= now)
     .sort((a, b) => cards[a.id].due - cards[b.id].due)
     .slice(0, maxDue);
-  const fresh = words.filter((w) => !cards[w.id]).slice(0, newCount);
-  return [...due, ...fresh].map((w) => w.id);
+  const unseen = words.filter((w) => !cards[w.id]);
+  if (!random) return [...due, ...unseen.slice(0, newCount)].map((w) => w.id);
+  // random: new words drawn from the whole list, then reviews and new words mixed together
+  return shuffle([...due, ...shuffle(unseen, rand).slice(0, newCount)], rand).map((w) => w.id);
 }
 
 export function pickOptions(word, words, n = 4, rand = Math.random) {
@@ -50,6 +60,14 @@ export function pickOptions(word, words, n = 4, rand = Math.random) {
   const opts = new Set([word.arabic]);
   for (let i = 0; opts.size < n && i < 200; i++) opts.add(pool[Math.floor(rand() * pool.length)].arabic);
   return [...opts].sort(() => rand() - 0.5);
+}
+
+// words you've missed and haven't yet held through a 7-day gap, most-missed first
+export function weakWords(words, cards, limit = 20) {
+  return words
+    .filter((w) => cards[w.id] && cards[w.id].lapses > 0 && cards[w.id].box < KNOWN_BOX)
+    .sort((a, b) => cards[b.id].lapses - cards[a.id].lapses || cards[a.id].due - cards[b.id].due)
+    .slice(0, limit);
 }
 
 export function summarize(words, cards, now = Date.now()) {
