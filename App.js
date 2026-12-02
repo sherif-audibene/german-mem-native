@@ -3,7 +3,7 @@ import { SafeAreaView, ScrollView, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import raw from "./assets/words.json";
-import { parseWords, grade, markKnown, buildQueue, summarize, bumpDay, currentStreak } from "./src/srs";
+import { weakWords, parseWords, grade, markKnown, buildQueue, summarize, bumpDay, currentStreak } from "./src/srs";
 import { C } from "./src/theme";
 import Home from "./src/Home";
 import Session from "./src/Session";
@@ -14,7 +14,7 @@ const KEY = "progress:v1";
 
 export default function App() {
   const [progress, setProgress] = useState(null); // { cards: {id: {box, due, lapses}}, stats }
-  const [queue, setQueue] = useState(null); // non-null while a session runs
+  const [session, setSession] = useState(null); // { queue, practice } while a session runs
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -27,11 +27,14 @@ export default function App() {
   }, [progress]);
 
   const update = (id, fn) =>
-    setProgress((p) => ({ cards: { ...p.cards, [id]: fn(p.cards[id]) }, stats: bumpDay(p.stats) }));
+    setProgress((p) => ({ ...p, cards: { ...p.cards, [id]: fn(p.cards[id]) }, stats: bumpDay(p.stats) }));
+  const random = !!(progress && progress.settings && progress.settings.random);
+  const setRandom = (v) => setProgress((p) => ({ ...p, settings: { ...p.settings, random: v } }));
 
   const now = Date.now();
-  const summary = useMemo(() => progress && summarize(words, progress.cards, now), [progress, queue]);
-  const nextQueue = useMemo(() => progress && buildQueue(words, progress.cards, now), [progress, queue]);
+  const summary = useMemo(() => progress && summarize(words, progress.cards, now), [progress, session]);
+  const nextQueue = useMemo(() => progress && buildQueue(words, progress.cards, now, { random }), [progress, session]);
+  const weak = useMemo(() => progress && weakWords(words, progress.cards), [progress, session]);
 
   if (!progress) return null;
   const today = progress.stats && progress.stats.day === new Date().toDateString() ? progress.stats.count : 0;
@@ -40,14 +43,15 @@ export default function App() {
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
       <ScrollView contentContainerStyle={s.scroll}>
-        {queue ? (
+        {session ? (
           <Session
-            initialQueue={queue}
+            initialQueue={session.queue}
             words={words}
             byId={byId}
-            onGrade={(id, ok) => update(id, (c) => grade(c, ok))}
+            // practice: a miss still resets the word, but a hit doesn't push its next review out early
+            onGrade={(id, ok) => update(id, (c) => (session.practice && ok ? c : grade(c, ok)))}
             onKnown={(id) => update(id, () => markKnown())}
-            onExit={() => setQueue(null)}
+            onExit={() => setSession(null)}
           />
         ) : (
           <Home
@@ -55,7 +59,11 @@ export default function App() {
             streak={currentStreak(progress.stats)}
             todayCount={today}
             queueSize={nextQueue.length}
-            onStart={() => setQueue(nextQueue)}
+            weak={weak.map((w) => ({ ...w, lapses: progress.cards[w.id].lapses }))}
+            random={random}
+            onRandom={setRandom}
+            onStart={() => setSession({ queue: nextQueue })}
+            onPractice={() => setSession({ queue: weak.map((w) => w.id), practice: true })}
           />
         )}
       </ScrollView>

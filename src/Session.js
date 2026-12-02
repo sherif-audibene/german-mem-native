@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { pickOptions } from "./srs";
-import { C, DIN, signFrame, signInner } from "./theme";
+import { C, DIN, signFrame, signInner, sz } from "./theme";
 
 export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit }) {
   const [queue, setQueue] = useState(initialQueue);
@@ -81,7 +81,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
   }
 
   const len = word.lemma.length;
-  const size = len > 22 ? 28 : len > 14 ? 36 : len > 9 ? 46 : 58;
+  const size = sz(len > 22 ? 28 : len > 14 ? 36 : len > 9 ? 46 : 58);
   const isWrong = picked && picked !== word.arabic;
 
   return (
@@ -147,31 +147,31 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, width: "100%", maxWidth: 460, alignSelf: "center", padding: 20, paddingTop: 32, gap: 16 },
-  top: { flexDirection: "row", alignItems: "center", gap: 14 },
-  close: { fontSize: 20, color: C.muted },
-  track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: C.line, overflow: "hidden" },
+  page: { flex: 1, width: "100%", maxWidth: sz(460), alignSelf: "center", padding: sz(20), paddingTop: sz(32), gap: sz(16) },
+  top: { flexDirection: "row", alignItems: "center", gap: sz(14) },
+  close: { fontSize: sz(20), color: C.muted },
+  track: { flex: 1, height: sz(8), borderRadius: sz(4), backgroundColor: C.line, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: C.ink },
-  count: { fontFamily: DIN, fontSize: 16, color: C.muted, minWidth: 44, textAlign: "right" },
-  article: { fontFamily: DIN, fontSize: 22, fontWeight: "700", marginBottom: 2 },
-  lemma: { fontFamily: DIN, fontSize: 58, fontWeight: "700", color: C.ink, textAlign: "center" },
-  sub: { fontFamily: DIN, fontSize: 18, color: C.ink, marginTop: 6 },
-  english: { fontSize: 16, color: C.muted, textAlign: "center", minHeight: 22 },
-  options: { gap: 10 },
+  count: { fontFamily: DIN, fontSize: sz(16), color: C.muted, minWidth: sz(44), textAlign: "right" },
+  article: { fontFamily: DIN, fontSize: sz(22), fontWeight: "700", marginBottom: sz(2) },
+  lemma: { fontFamily: DIN, fontSize: sz(58), fontWeight: "700", color: C.ink, textAlign: "center" },
+  sub: { fontFamily: DIN, fontSize: sz(18), color: C.ink, marginTop: sz(6) },
+  english: { fontSize: sz(16), color: C.muted, textAlign: "center", minHeight: sz(22) },
+  options: { gap: sz(10) },
   option: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: C.card,
     borderWidth: 2,
     borderColor: C.line,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    borderRadius: sz(12),
+    paddingVertical: sz(14),
+    paddingHorizontal: sz(16),
   },
-  key: { fontFamily: DIN, fontSize: 14, color: C.muted, width: 20 },
-  optionText: { flex: 1, fontSize: 22, color: C.ink, textAlign: "right", writingDirection: "rtl" },
-  cta: { backgroundColor: C.ink, borderRadius: 12, paddingVertical: 16, alignItems: "center" },
-  ctaText: { fontFamily: DIN, color: "#fff", fontSize: 20, fontWeight: "700" },
-  skip: { alignItems: "center", paddingVertical: 10 },
-  skipText: { fontSize: 15, color: C.muted, textDecorationLine: "underline" },
+  key: { fontFamily: DIN, fontSize: sz(14), color: C.muted, width: sz(20) },
+  optionText: { flex: 1, fontSize: sz(22), color: C.ink, textAlign: "right", writingDirection: "rtl" },
+  cta: { backgroundColor: C.ink, borderRadius: sz(12), paddingVertical: sz(16), alignItems: "center" },
+  ctaText: { fontFamily: DIN, color: "#fff", fontSize: sz(20), fontWeight: "700" },
+  skip: { alignItems: "center", paddingVertical: sz(10) },
+  skipText: { fontSize: sz(15), color: C.muted, textDecorationLine: "underline" },
 });
