@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { pickOptions } from "./srs";
 import { C, DIN, signFrame, signInner, sz } from "./theme";
 
-export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit }) {
+export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit, hard, onToggleHard }) {
   const [queue, setQueue] = useState(initialQueue);
   const [picked, setPicked] = useState(null);
   const [done, setDone] = useState(0);
@@ -55,7 +55,8 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
     if (Platform.OS !== "web") return;
     const onKey = (e) => {
       const n = Number(e.key);
-      if (!picked && n >= 1 && n <= options.length) answer(options[n - 1]);
+      if (e.key === "h" && word) onToggleHard(word.id);
+      else if (!picked && n >= 1 && n <= options.length) answer(options[n - 1]);
       else if (picked && (e.key === "Enter" || e.key === " ")) next();
     };
     window.addEventListener("keydown", onKey);
@@ -83,6 +84,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
   const len = word.lemma.length;
   const size = sz(len > 22 ? 28 : len > 14 ? 36 : len > 9 ? 46 : 58);
   const isWrong = picked && picked !== word.arabic;
+  const isHard = !!hard[word.id];
 
   return (
     <View style={s.page}>
@@ -96,6 +98,15 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
         <Text style={s.count}>
           {done}/{total}
         </Text>
+        <Pressable
+          onPress={() => onToggleHard(word.id)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isHard }}
+          style={[s.hard, isHard && s.hardOn]}
+        >
+          <Text style={[s.hardText, isHard && { color: C.ink }]}>{isHard ? "★ Hard word" : "☆ Mark as hard"}</Text>
+        </Pressable>
       </View>
 
       <View style={signFrame}>
@@ -153,6 +164,9 @@ const s = StyleSheet.create({
   track: { flex: 1, height: sz(8), borderRadius: sz(4), backgroundColor: C.line, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: C.ink },
   count: { fontFamily: DIN, fontSize: sz(16), color: C.muted, minWidth: sz(44), textAlign: "right" },
+  hard: { borderWidth: 2, borderColor: C.line, borderRadius: sz(20), paddingVertical: sz(5), paddingHorizontal: sz(10) },
+  hardOn: { backgroundColor: C.sign, borderColor: C.ink },
+  hardText: { fontFamily: DIN, fontSize: sz(14), color: C.muted },
   article: { fontFamily: DIN, fontSize: sz(22), fontWeight: "700", marginBottom: sz(2) },
   lemma: { fontFamily: DIN, fontSize: sz(58), fontWeight: "700", color: C.ink, textAlign: "center" },
   sub: { fontFamily: DIN, fontSize: sz(18), color: C.ink, marginTop: sz(6) },
