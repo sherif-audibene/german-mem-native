@@ -31,6 +31,18 @@ assert.equal(rq.length, 11);
 assert.ok(rq.includes(words[5].id) && !rq.includes(words[6].id));
 assert.notDeepEqual(rq.slice(1), q.slice(1)); // new words not taken from the top of the list
 
+const kindOf = (g) => words.find((w) => w.id === g).kind;
+assert.equal(kindOf("das Flugzeug; -e"), "noun");
+assert.equal(kindOf("vermeiden"), "verb");
+assert.equal(kindOf("stammen"), "verb"); // no English, infinitive fallback
+assert.equal(kindOf("intelligent"), "other");
+assert.equal(kindOf("Das macht nichts!"), "phrase");
+assert.equal(words.find((w) => w.id === 'der wolf; -"e').lemma, "Wolf");
+for (const w of words.filter((x) => x.kind !== "noun").slice(0, 300)) {
+  // an Arabic word can belong to several German words of different types; it's fine if any of them matches
+  const ok = pickOptions(w, words).every((a) => words.some((x) => x.arabic === a && x.kind === w.kind));
+  assert.ok(ok, w.id);
+}
 const opts = pickOptions(flug, words);
 assert.equal(opts.length, 4);
 assert.equal(new Set(opts).size, 4);
