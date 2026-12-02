@@ -1,4 +1,11 @@
-import { Platform } from "react-native";
+import { Platform, Dimensions } from "react-native";
+
+// scale everything up on tablets: 1× on phones (~430dp), ~1.4× on an 800×1280dp tablet; web keeps its fixed column
+// ponytail: read once at startup, rotating the device won't rescale until restart
+// height bound keeps the main button on screen without scrolling
+const { width, height } = Dimensions.get("window");
+const k = Platform.OS === "web" ? 1 : Math.max(1, Math.min(width / 430, height / 900, 1.6));
+export const sz = (n) => Math.round(n * k);
 
 // Ortsschild palette: German town-sign yellow + black, article colors are the classic learner convention
 export const C = {
@@ -23,15 +30,15 @@ export const DIN = Platform.select({
 
 export const signFrame = {
   backgroundColor: C.sign,
-  borderRadius: 14,
-  padding: 6,
+  borderRadius: sz(14),
+  padding: sz(6),
   width: "100%",
 };
 export const signInner = {
   borderWidth: 3,
   borderColor: C.ink,
-  borderRadius: 9,
-  paddingVertical: 22,
-  paddingHorizontal: 20,
+  borderRadius: sz(9),
+  paddingVertical: sz(22),
+  paddingHorizontal: sz(20),
   alignItems: "center",
 };
