@@ -102,7 +102,10 @@ Practice rounds don't count against your schedule. A wrong answer still sends th
 
 ### Settings
 
-<img src="docs/screenshots/11-reverse-answered.png" width="230" align="right" alt="Reverse mode, answered">
+<p>
+  <img src="docs/screenshots/09-settings.png" width="230" alt="Settings page">
+  <img src="docs/screenshots/11-reverse-answered.png" width="230" alt="Reverse mode, answered">
+</p>
 
 **⚙ Settings** at the top right of the overview opens the settings page:
 
@@ -234,7 +237,7 @@ Progress is saved on the device under the key `progress:v1` (AsyncStorage on mob
   cards:    { [german]: { box, due, last, lapses } }, // due/last are ms timestamps
   hard:     { [german]: markedAt },
   stats:    { day, count, streak },                    // for the streak
-  settings: { random, reverse }
+  settings: { random, reverse, autoplay }        // autoplay: missing means on
 }
 ```
 
@@ -244,4 +247,4 @@ There's no account and no sync. Uninstalling the app or clearing site data delet
 
 ## Regenerating the screenshots
 
-The images in `docs/screenshots/` were taken from the web build (`npm run web`) in a 400×860 viewport at 2× scale, with sample progress loaded into `localStorage["progress:v1"]`: about 180 learned words, 8 due, a few misses and 4 hard words. To retake them, run the app on the web, load similar progress, and screenshot the same screens.
+The images in `docs/screenshots/` were taken from the web build (`npm run web`) in a 400×860 viewport at 2× scale, with sample progress loaded into `localStorage["progress:v1"]`: about 180 learned words, 8 due, a few misses and 4 hard words. To retake them, run the app on the web, load similar progress, and screenshot the same screens. A right answer moves on after 900 ms, so for `04` and `11` stretch that timer in the page first.
