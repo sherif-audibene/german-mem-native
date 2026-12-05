@@ -12,7 +12,8 @@
       "backgroundColor": "#E9ECEF"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sherifs82.GermanMem"
     },
     "android": {
       "adaptiveIcon": {

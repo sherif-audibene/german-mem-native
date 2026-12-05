@@ -8,6 +8,7 @@ import { C } from "./src/theme";
 import Home from "./src/Home";
 import Session from "./src/Session";
 import WordList from "./src/WordList";
+import Settings from "./src/Settings";
 
 const words = parseWords(raw);
 const byId = Object.fromEntries(words.map((w) => [w.id, w]));
@@ -26,17 +27,19 @@ export default function App() {
   const [progress, setProgress] = useState(null); // { cards: {id: {box, due, lapses}}, stats }
   const [session, setSession] = useState(null); // { queue, practice } while a session runs
   const [list, setList] = useState(null); // which word list is open, see LISTS
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Android back button returns to the overview instead of closing the app
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (!list && !session) return false;
+      if (!list && !session && !settingsOpen) return false;
       setList(null);
       setSession(null);
+      setSettingsOpen(false);
       return true;
     });
     return () => sub.remove();
-  }, [list, session]);
+  }, [list, session, settingsOpen]);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -60,6 +63,7 @@ export default function App() {
       return { ...p, hard: h };
     });
   const reverse = !!(progress && progress.settings && progress.settings.reverse);
+  const autoplay = !(progress && progress.settings && progress.settings.autoplay === false); // on unless turned off
   const setSetting = (key) => (v) => setProgress((p) => ({ ...p, settings: { ...p.settings, [key]: v } }));
 
   const now = Date.now();
@@ -118,6 +122,17 @@ export default function App() {
             hard={hard}
             onToggleHard={toggleHard}
             reverse={reverse}
+            autoplay={autoplay}
+          />
+        ) : settingsOpen ? (
+          <Settings
+            random={random}
+            onRandom={setSetting("random")}
+            reverse={reverse}
+            onReverse={setSetting("reverse")}
+            autoplay={autoplay}
+            onAutoplay={setSetting("autoplay")}
+            onBack={() => setSettingsOpen(false)}
           />
         ) : (
           <Home
@@ -127,10 +142,7 @@ export default function App() {
             queueSize={nextQueue.length}
             weakCount={weak.length}
             hardCount={Object.keys(hard).length}
-            random={random}
-            onRandom={setSetting("random")}
-            reverse={reverse}
-            onReverse={setSetting("reverse")}
+            onSettings={() => setSettingsOpen(true)}
             onStart={() => setSession({ queue: nextQueue })}
             onList={setList}
           />

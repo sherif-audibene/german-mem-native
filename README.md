@@ -63,6 +63,7 @@ Each card shows the German word on the town sign:
 - **Nouns** show their article in colour (**der** blue, **die** red, **das** green) and their plural form (*Plural -e*, or *Plural same as singular*).
 - Below are **four Arabic options**. The wrong options are the same kind of word as the right one (noun, verb, phrase or other), so you can't guess from the word type. For Arabic verbs they also match the verb form.
 - After you answer, the **English** meaning appears under the sign.
+- **Pronunciation** plays as soon as the German word is on screen (nouns with their article). Tap the sign to hear it again. In reverse mode it plays only after you answer, so it doesn't give the answer away; tap the sign or the green answer to replay.
 
 What happens when you answer:
 
@@ -103,10 +104,11 @@ Practice rounds don't count against your schedule. A wrong answer still sends th
 
 <img src="docs/screenshots/11-reverse-answered.png" width="230" align="right" alt="Reverse mode, answered">
 
-The two switches at the bottom of the overview:
+**⚙ Settings** at the top right of the overview opens the settings page:
 
 - **Random order:** new words are drawn from anywhere in the list, and reviews and new words are shuffled together. When it's off, new words come in list order and reviews come before new words.
 - **Show Arabic, pick German:** reverse mode. The sign shows the Arabic and the options are German words with their articles. Scheduling is shared with the normal direction, so a word has one schedule no matter which way you answer it.
+- **Play pronunciation automatically:** on by default. Turn it off to play words only when you tap them.
 
 <br clear="right">
 
@@ -117,6 +119,7 @@ The two switches at the bottom of the overview:
 | `1`–`4` | Pick an option |
 | `Enter` / `Space` | Next card (after a wrong answer) |
 | `h` | Mark or unmark the word as hard |
+| `p` | Play the pronunciation |
 
 On Android, the hardware **back** button returns to the overview from a session or a list instead of closing the app.
 
@@ -172,13 +175,17 @@ The `production` profile builds a store bundle.
 
 ```
 App.js             State, persistence, and switching between screens
-src/Home.js        Overview: counters, start button, settings
+src/Home.js        Overview: counters, start button
+src/Settings.js    Settings page
 src/Session.js     The quiz: cards, options, retry queue, keyboard shortcuts
 src/WordList.js    Word list screens and the Practice button
 src/srs.js         Scheduling, queue building, option picking, word parsing (pure functions)
 src/srs.test.mjs   Tests for srs.js
 src/theme.js       Colours, DIN font, town-sign styles, tablet scaling
+src/audio.js       Generated: word ID → pronunciation mp3
 assets/words.json  The vocabulary
+assets/audio/      Generated pronunciation mp3s
+scripts/gen_audio.py  Generates the audio
 ```
 
 On phones the UI is drawn at 1×. On tablets everything is scaled up to 1.6× (see `sz()` in `theme.js`). The web version keeps a fixed-width column.
@@ -202,6 +209,19 @@ On phones the UI is drawn at 1×. On tablets everything is scaled up to 1.6× (s
 - Guesses the word type (noun, verb, phrase, other) so wrong options can match it. The data has no part-of-speech column.
 
 The German text is the word's ID, so if you edit a word's German you lose its progress.
+
+### Pronunciation audio
+
+Each word has an mp3 in `assets/audio/`, made with Microsoft's neural German voice *Katja* (via [edge-tts](https://github.com/rany2/edge-tts), free, no API key). Nouns are spoken with their article; plural endings, grammar notes like `(adj)` and `...` placeholders are cleaned out first. Files are named by a hash of the German text.
+
+After adding or editing words, generate the missing files and the `src/audio.js` map:
+
+```sh
+pip install edge-tts   # ffmpeg must be installed too
+python3 scripts/gen_audio.py
+```
+
+It skips words that already have a file. Editing a word's German creates a new file and leaves the old one in `assets/audio/`, still bundled; delete it to save space. All 4,400 words take about 10 minutes.
 
 ---
 
