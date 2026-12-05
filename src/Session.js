@@ -17,7 +17,7 @@ async function say(id) {
   }
 }
 
-export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit, hard, onToggleHard, reverse }) {
+export default function Session({ initialQueue, words, byId, onGrade, onKnown, onExit, hard, onToggleHard, reverse, autoplay }) {
   // reverse: show the Arabic, pick the German
   const label = reverse ? germanOf : arabicOf;
   const [queue, setQueue] = useState(initialQueue);
@@ -45,6 +45,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
   };
 
   const answer = (opt) => {
+    if (picked && reverse && opt === ans) return say(word.id); // after answering, tap the German to hear it
     if (picked || !word) return;
     const correct = opt === ans;
     setPicked(opt);
@@ -60,6 +61,14 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
     setQueue(queue.slice(1));
     setTurn((n) => n + 1);
   };
+
+  // play the German as soon as it's on screen: with the card normally, after answering in reverse mode
+  useEffect(() => {
+    if (autoplay && word && !reverse) say(word.id);
+  }, [turn]);
+  useEffect(() => {
+    if (autoplay && word && reverse && picked) say(word.id);
+  }, [picked]);
 
   // correct answers advance on their own; wrong ones wait so you can read the right answer
   useEffect(() => {
@@ -131,7 +140,13 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
         </Pressable>
       </View>
 
-      <View style={signFrame}>
+      <Pressable
+        style={signFrame}
+        onPress={() => canSay && say(word.id)}
+        disabled={!canSay}
+        accessibilityRole={canSay ? "button" : undefined}
+        accessibilityLabel={canSay ? "Play pronunciation" : undefined}
+      >
         <View style={signInner}>
           {reverse ? (
             <Text style={[s.arPrompt, { fontSize: arSize, lineHeight: arSize * 1.4 }]}>{word.arabic}</Text>
@@ -142,13 +157,9 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
               {word.plural && <Text style={s.sub}>{word.plural === "-" ? "Plural same as singular" : `Plural ${word.plural}`}</Text>}
             </>
           )}
-          {canSay && (
-            <Pressable onPress={() => say(word.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Play pronunciation" style={s.say}>
-              <Text style={s.sayText}>🔊</Text>
-            </Pressable>
-          )}
+          {canSay && <Text style={s.say}>🔊</Text>}
         </View>
-      </View>
+      </Pressable>
 
       <Text style={[s.english, !picked && { opacity: 0 }]}>{word.english || " "}</Text>
 
@@ -230,8 +241,7 @@ const s = StyleSheet.create({
   optionText: { flex: 1, fontSize: sz(22), color: C.ink, textAlign: "right", writingDirection: "rtl" },
   cta: { backgroundColor: C.ink, borderRadius: sz(12), paddingVertical: sz(16), alignItems: "center" },
   ctaText: { fontFamily: DIN, color: "#fff", fontSize: sz(20), fontWeight: "700" },
-  say: { marginTop: sz(10), padding: sz(6) },
-  sayText: { fontSize: sz(26) },
+  say: { fontSize: sz(22), marginTop: sz(8), opacity: 0.6 },
   skip: { alignItems: "center", paddingVertical: sz(10) },
   skipText: { fontSize: sz(15), color: C.muted, textDecorationLine: "underline" },
 });

@@ -63,7 +63,7 @@ Each card shows the German word on the town sign:
 - **Nouns** show their article in colour (**der** blue, **die** red, **das** green) and their plural form (*Plural -e*, or *Plural same as singular*).
 - Below are **four Arabic options**. The wrong options are the same kind of word as the right one (noun, verb, phrase or other), so you can't guess from the word type. For Arabic verbs they also match the verb form.
 - After you answer, the **English** meaning appears under the sign.
-- **🔊** under the word plays its pronunciation (nouns with their article). In reverse mode it appears only after you answer, so it doesn't give the answer away.
+- **Pronunciation** plays as soon as the German word is on screen (nouns with their article). Tap the sign to hear it again. In reverse mode it plays only after you answer, so it doesn't give the answer away; tap the sign or the green answer to replay.
 
 What happens when you answer:
 
@@ -104,10 +104,11 @@ Practice rounds don't count against your schedule. A wrong answer still sends th
 
 <img src="docs/screenshots/11-reverse-answered.png" width="230" align="right" alt="Reverse mode, answered">
 
-The two switches at the bottom of the overview:
+**⚙ Settings** at the top right of the overview opens the settings page:
 
 - **Random order:** new words are drawn from anywhere in the list, and reviews and new words are shuffled together. When it's off, new words come in list order and reviews come before new words.
 - **Show Arabic, pick German:** reverse mode. The sign shows the Arabic and the options are German words with their articles. Scheduling is shared with the normal direction, so a word has one schedule no matter which way you answer it.
+- **Play pronunciation automatically:** on by default. Turn it off to play words only when you tap them.
 
 <br clear="right">
 
@@ -174,7 +175,8 @@ The `production` profile builds a store bundle.
 
 ```
 App.js             State, persistence, and switching between screens
-src/Home.js        Overview: counters, start button, settings
+src/Home.js        Overview: counters, start button
+src/Settings.js    Settings page
 src/Session.js     The quiz: cards, options, retry queue, keyboard shortcuts
 src/WordList.js    Word list screens and the Practice button
 src/srs.js         Scheduling, queue building, option picking, word parsing (pure functions)

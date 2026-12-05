@@ -1,8 +1,8 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet, Switch } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { C, DIN, signFrame, signInner, sz } from "./theme";
 
-export default function Home({ summary, streak, todayCount, queueSize, weakCount, hardCount, random, onRandom, reverse, onReverse, onStart, onList }) {
+export default function Home({ summary, streak, todayCount, queueSize, weakCount, hardCount, onStart, onList, onSettings }) {
   const newToday = Math.max(0, queueSize - summary.due);
   const label =
     queueSize === 0
@@ -13,7 +13,12 @@ export default function Home({ summary, streak, todayCount, queueSize, weakCount
 
   return (
     <View style={s.page}>
-      <Text style={s.brand}>GermanMem</Text>
+      <View style={s.header}>
+        <Text style={s.brand}>GermanMem</Text>
+        <Pressable onPress={onSettings} hitSlop={12} accessibilityRole="button" accessibilityLabel="Settings">
+          <Text style={s.settings}>⚙ Settings</Text>
+        </Pressable>
+      </View>
 
       <Pressable
         style={({ pressed }) => [signFrame, pressed && { opacity: 0.85 }]}
@@ -50,27 +55,9 @@ export default function Home({ summary, streak, todayCount, queueSize, weakCount
         same session.
       </Text>
 
-      <View style={s.rows}>
-        <Toggle label="Random order" value={random} onChange={onRandom} />
-        <Toggle label="Show Arabic, pick German" value={reverse} onChange={onReverse} last />
-      </View>
     </View>
   );
 }
-
-const Toggle = ({ label, value, onChange, last }) => (
-  <View style={[s.row, { alignItems: "center" }, last && { borderBottomWidth: 0 }]}>
-    <Text style={s.rowLabel}>{label}</Text>
-    <Switch
-      value={value}
-      onValueChange={onChange}
-      trackColor={{ false: C.line, true: C.ink }}
-      thumbColor={value ? C.sign : "#fff"}
-      accessibilityLabel={label}
-      style={{ transform: [{ scale: sz(13) / 10 }] }}
-    />
-  </View>
-);
 
 const Row = ({ label, value, last, onPress, alert }) => (
   <Pressable
@@ -89,6 +76,8 @@ const Row = ({ label, value, last, onPress, alert }) => (
 
 const s = StyleSheet.create({
   page: { flex: 1, width: "100%", maxWidth: sz(460), alignSelf: "center", padding: sz(20), paddingTop: sz(48), paddingBottom: sz(48), gap: sz(20) },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  settings: { fontFamily: DIN, fontSize: sz(16), color: C.muted },
   brand: { fontFamily: DIN, fontSize: sz(22), fontWeight: "700", color: C.ink },
   signSmall: { fontFamily: DIN, fontSize: sz(20), color: C.ink },
   signBig: { fontFamily: DIN, fontSize: sz(72), fontWeight: "700", color: C.ink, lineHeight: sz(80) },
