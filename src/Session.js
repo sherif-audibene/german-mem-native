@@ -161,7 +161,7 @@ export default function Session({ initialQueue, words, byId, onGrade, onKnown, o
         </View>
       </Pressable>
 
-      <Text style={[s.english, !picked && { opacity: 0 }]}>{word.english || " "}</Text>
+      <Text style={[s.english, !picked && !reverse && { opacity: 0 }]}>{word.english || " "}</Text>
 
       <View style={s.options}>
         {options.map((o, i) => {
